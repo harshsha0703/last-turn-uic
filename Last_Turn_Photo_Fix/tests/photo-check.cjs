@@ -1,0 +1,6 @@
+const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
+const source=fs.readFileSync('src/main.jsx','utf8');
+const block=source.slice(source.indexOf(' const photo=(name'),source.indexOf(' const next=()=>'));
+function run(mode,step,dest='inner',startId='main',isSce=true){const ctx={mode,step,dest:{id:dest},startId,isSce,steps:[{},{},{}],buildingInfo:{image:'/photos/richard-j-daley-library.webp'},building:{name:'Library'}};return vm.runInNewContext(block+'\n;({currentPhoto,recoveryPhoto})',ctx);}
+for(const mode of ['stairs','escalator']){const results=[0,1,2].map(step=>run(mode,step));assert.equal(new Set(results.map(r=>r.currentPhoto.src)).size,3);for(const r of results)assert.ok(fs.existsSync('public'+r.currentPhoto.src));assert.equal(results[2].recoveryPhoto.src,results[1].currentPhoto.src);assert.equal(run(mode,0).currentPhoto.src,results[0].currentPhoto.src);}
+assert.equal(run('stairs',1).currentPhoto.src,'/photos/sce-stairs.webp');assert.equal(run('escalator',1).currentPhoto.src,'/photos/sce-escalator.webp');assert.equal(run('stairs',1,'east').currentPhoto,undefined);assert.equal(run('stairs',1,'entrance','entrance',false).currentPhoto,undefined);console.log('PASS: distinct step images, both modes, previous landmark, missing-photo handling, asset existence');
